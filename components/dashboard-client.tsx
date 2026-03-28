@@ -48,6 +48,10 @@ export function DashboardClient({
     () => cartLines.filter((line) => line.query.trim().length > 0),
     [cartLines]
   );
+  const rawResultCount = useMemo(
+    () => searchData.rawResultsByPlatform.reduce((sum, group) => sum + group.results.length, 0),
+    [searchData.rawResultsByPlatform]
+  );
 
   async function handleSearch() {
     if (!searchTerm.trim()) {
@@ -179,6 +183,25 @@ export function DashboardClient({
       {cartError ? (
         <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-danger">{cartError}</p>
       ) : null}
+
+      <section className="grid gap-3 md:grid-cols-4">
+        <div className="rounded-xl border border-line bg-white px-4 py-3">
+          <div className="text-sm text-muted">Search</div>
+          <div className="mt-1 font-medium text-text">{searchData.searchTerm}</div>
+        </div>
+        <div className="rounded-xl border border-line bg-white px-4 py-3">
+          <div className="text-sm text-muted">Exact groups</div>
+          <div className="mt-1 font-medium text-text">{searchData.groupedRows.length}</div>
+        </div>
+        <div className="rounded-xl border border-line bg-white px-4 py-3">
+          <div className="text-sm text-muted">Fetched results</div>
+          <div className="mt-1 font-medium text-text">{rawResultCount}</div>
+        </div>
+        <div className="rounded-xl border border-line bg-white px-4 py-3">
+          <div className="text-sm text-muted">Result depth</div>
+          <div className="mt-1 font-medium text-text">Top {searchData.resultDepth} per platform</div>
+        </div>
+      </section>
 
       <PlatformStrip platforms={platforms} />
       <ComparisonTable data={searchData} onAddToCart={handleAddToCart} />

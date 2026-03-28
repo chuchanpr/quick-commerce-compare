@@ -32,6 +32,7 @@ export interface CartFeeItem {
   label: string;
   amount: number;
   type: "fee" | "discount";
+  source?: "platform" | "scaffold";
 }
 
 export interface ProductMatch {
@@ -83,6 +84,7 @@ export interface RawPlatformResult {
   salePrice?: number;
   discountAmount?: number;
   discountPercent?: number;
+  couponSavings?: number;
   deliveryFee?: number;
   etaMinutes?: number;
   inStock: boolean;

@@ -9,7 +9,7 @@
     "lint": "next lint",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "tsx --test tests/*.test.ts",
-    "test:e2e": "tsx --test e2e/*.ts",
+    "test:e2e": "npm run build && tsx --test e2e/*.ts",
     "scrape:once": "tsx scripts/run-scrape.ts",
     "scrape:watch": "tsx scripts/scheduler.ts"
   },

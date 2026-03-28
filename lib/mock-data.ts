@@ -78,12 +78,14 @@ function computePrice(seed: string, platformIndex: number) {
   const discountAmount = 6 + (value % 20);
   const salePrice = Math.max(18, listedPrice - discountAmount);
   const discountPercent = Math.round((discountAmount / listedPrice) * 100);
+  const couponSavings = value % 3 === 0 ? 10 + (value % 12) : 0;
 
   return {
     listedPrice,
     salePrice,
     discountAmount,
     discountPercent,
+    couponSavings,
     deliveryFee: meta.fee,
     etaMinutes: meta.etaMinutes + (value % 4)
   };
@@ -100,6 +102,7 @@ function toOffer(result: RawPlatformResult): PlatformOffer {
     salePrice: result.salePrice,
     discountAmount: result.discountAmount,
     discountPercent: result.discountPercent,
+    couponSavings: result.couponSavings,
     deliveryFee: result.deliveryFee,
     etaMinutes: result.etaMinutes,
     inStock: result.inStock,
@@ -109,7 +112,8 @@ function toOffer(result: RawPlatformResult): PlatformOffer {
     breakdown: [
       { label: "Sale price", amount: result.salePrice ?? result.listedPrice },
       { label: "Delivery", amount: result.deliveryFee ?? 0 },
-      { label: "Discount", amount: -(result.discountAmount ?? 0) }
+      { label: "Discount", amount: -(result.discountAmount ?? 0) },
+      { label: "Coupon", amount: -(result.couponSavings ?? 0) }
     ]
   };
 }
@@ -134,6 +138,7 @@ function buildExactResult(query: string, platformIndex: number, variantIndex: nu
     salePrice: pricing.salePrice,
     discountAmount: pricing.discountAmount,
     discountPercent: pricing.discountPercent,
+    couponSavings: pricing.couponSavings,
     deliveryFee: pricing.deliveryFee,
     etaMinutes: pricing.etaMinutes,
     inStock: true,
@@ -162,6 +167,7 @@ function buildExtraResult(query: string, platformIndex: number, resultIndex: num
     salePrice: pricing.salePrice,
     discountAmount: pricing.discountAmount,
     discountPercent: pricing.discountPercent,
+    couponSavings: pricing.couponSavings,
     deliveryFee: pricing.deliveryFee,
     etaMinutes: pricing.etaMinutes,
     inStock: resultIndex % 4 !== 3,
@@ -244,9 +250,9 @@ function buildFeeBreakdown(platformIndex: number, subtotal: number, discounts: n
   const meta = platformMeta[platformIndex];
   const handlingFee = subtotal > 500 ? 0 : 6 + platformIndex;
   const feeBreakdown: CartFeeItem[] = [
-    { id: `${meta.id}-delivery`, label: "Delivery fee", amount: meta.fee, type: "fee" },
-    { id: `${meta.id}-handling`, label: "Handling fee", amount: handlingFee, type: "fee" },
-    { id: `${meta.id}-discount`, label: "Promotional savings", amount: discounts, type: "discount" }
+    { id: `${meta.id}-delivery`, label: "Delivery fee", amount: meta.fee, type: "fee", source: "platform" },
+    { id: `${meta.id}-handling`, label: "Handling fee", amount: handlingFee, type: "fee", source: "platform" },
+    { id: `${meta.id}-discount`, label: "Promotional savings", amount: discounts, type: "discount", source: "platform" }
   ];
 
   return feeBreakdown;

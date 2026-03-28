@@ -28,6 +28,7 @@ test("grouped search response includes exact-match groups and raw platform resul
       assert.ok(typeof result.salePrice === "number");
       assert.ok(typeof result.discountAmount === "number");
       assert.ok(typeof result.discountPercent === "number");
+      assert.ok(typeof result.couponSavings === "number");
       assert.ok(typeof result.deliveryFee === "number");
       assert.ok(typeof result.etaMinutes === "number");
     }
@@ -50,5 +51,7 @@ test("exact-match grouped rows only include exact variants", () => {
     assert.ok(row.offers.length > 0);
     assert.ok(row.offers.every((offer) => offer.title && offer.title.length > 0));
     assert.ok(row.offers.every((offer) => typeof offer.deliveryFee === "number"));
+    assert.ok(row.offers.every((offer) => typeof offer.couponSavings === "number"));
+    assert.ok(row.offers.every((offer) => offer.breakdown.some((item) => item.label === "Coupon")));
   }
 });

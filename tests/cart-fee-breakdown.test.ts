@@ -15,6 +15,7 @@ test("cart totals include fee breakdown scaffolding and consistent math", () => 
     assert.ok(total.feeBreakdown.length >= 3);
     assert.ok(total.feeBreakdown.some((item) => item.type === "fee"));
     assert.ok(total.feeBreakdown.some((item) => item.type === "discount"));
+    assert.ok(total.feeBreakdown.every((item) => item.source === "platform"));
 
     const feeSum = total.feeBreakdown.filter((item) => item.type === "fee").reduce((sum, item) => sum + item.amount, 0);
     const discountSum = total.feeBreakdown.filter((item) => item.type === "discount").reduce((sum, item) => sum + item.amount, 0);

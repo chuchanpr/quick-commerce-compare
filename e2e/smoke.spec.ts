@@ -6,21 +6,11 @@ import { promisify } from "node:util";
 import { execFile } from "node:child_process";
 import { chromium } from "playwright";
 
-const port = 3100;
+const port = 3100 + Math.floor(Math.random() * 200);
 const execFileAsync = promisify(execFile);
 
 async function startServer() {
-  const child =
-    process.platform === "win32"
-      ? spawn(process.env.ComSpec ?? "cmd.exe", ["/d", "/s", "/c", `npm run dev -- --port ${port}`], {
-          cwd: process.cwd(),
-          env: {
-            ...process.env,
-            NODE_ENV: "production"
-          },
-          stdio: ["ignore", "pipe", "pipe"]
-        })
-      : spawn("npm", ["run", "dev", "--", "--port", String(port)], {
+  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--port", String(port)], {
     cwd: process.cwd(),
     env: {
       ...process.env,
@@ -58,7 +48,7 @@ async function startServer() {
   }
 
   child.kill();
-  throw new Error(`Server did not start on port ${port}`);
+  throw new Error(`Server did not start on port ${port}\nSTDOUT:\n${out.join("")}\nSTDERR:\n${err.join("")}`);
 }
 
 test("browser smoke covers compare product, add to cart, compare cart, and job CRUD", async () => {
@@ -82,6 +72,9 @@ test("browser smoke covers compare product, add to cart, compare cart, and job C
     await page.getByRole("button", { name: "Compare cart" }).click();
     await page.waitForTimeout(500);
     assert.ok(await page.getByRole("heading", { name: "Cart totals" }).isVisible());
+    await page.getByRole("button", { name: "Add fee" }).first().click();
+    await page.locator('input[value="Custom fee"]').first().fill("Rain surcharge");
+    assert.ok(await page.locator('input[value="Rain surcharge"]').first().isVisible());
 
     const jobTarget = `e2e job ${Date.now()}`;
     await page.getByPlaceholder("Target or query").fill(jobTarget);
