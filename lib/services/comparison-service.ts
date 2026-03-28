@@ -1,10 +1,10 @@
 import { supportedPlatforms } from "@/lib/platforms";
 import { getCartComparison, getSearchComparison } from "@/lib/mock-data";
 import { writeCartCache, writeSearchCache } from "@/lib/storage";
-import { CartLineInput } from "@/lib/types";
+import { CartLineInput, SearchResultDepth } from "@/lib/types";
 
-export async function loadSearchComparison(searchTerm: string) {
-  const generated = getSearchComparison(searchTerm);
+export async function loadSearchComparison(searchTerm: string, resultDepth: SearchResultDepth = 5) {
+  const generated = getSearchComparison(searchTerm, resultDepth);
   await writeSearchCache(generated);
   return generated;
 }

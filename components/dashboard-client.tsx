@@ -5,6 +5,7 @@ import { CartBuilder } from "@/components/cart-builder";
 import { CartSummary } from "@/components/cart-summary";
 import { ComparisonTable } from "@/components/comparison-table";
 import { JobsPanel } from "@/components/jobs-panel";
+import { PlatformRawResults } from "@/components/platform-raw-results";
 import { PlatformStrip } from "@/components/platform-strip";
 import { SearchPanel } from "@/components/search-panel";
 import {
@@ -13,7 +14,8 @@ import {
   PlatformDefinition,
   RefreshJobInput,
   RefreshJobRecord,
-  SearchComparisonResponse
+  SearchComparisonResponse,
+  SearchResultDepth
 } from "@/lib/types";
 
 interface DashboardClientProps {
@@ -33,6 +35,7 @@ export function DashboardClient({
   const [cartData, setCartData] = useState(initialCartData);
   const [searchTerm, setSearchTerm] = useState(initialSearchData.searchTerm);
   const [postalCode, setPostalCode] = useState(initialSearchData.postalCode);
+  const [resultDepth, setResultDepth] = useState<SearchResultDepth>(initialSearchData.resultDepth);
   const [cartLines, setCartLines] = useState<CartLineInput[]>(initialCartData.lines);
   const [jobRows, setJobRows] = useState<RefreshJobRecord[]>(jobs);
   const [isSearching, setIsSearching] = useState(false);
@@ -55,7 +58,7 @@ export function DashboardClient({
     setSearchError(null);
 
     try {
-      const response = await fetch(`/api/search?q=${encodeURIComponent(searchTerm.trim())}`);
+      const response = await fetch(`/api/search?q=${encodeURIComponent(searchTerm.trim())}&depth=${resultDepth}`);
       if (!response.ok) {
         throw new Error("Search request failed.");
       }
@@ -144,8 +147,10 @@ export function DashboardClient({
         <SearchPanel
           query={searchTerm}
           postalCode={postalCode}
+          resultDepth={resultDepth}
           onQueryChange={setSearchTerm}
           onPostalCodeChange={setPostalCode}
+          onResultDepthChange={setResultDepth}
           onSearch={handleSearch}
           isLoading={isSearching}
           error={searchError}
@@ -164,6 +169,7 @@ export function DashboardClient({
 
       <PlatformStrip platforms={platforms} />
       <ComparisonTable data={searchData} onAddToCart={handleAddToCart} />
+      <PlatformRawResults groups={searchData.rawResultsByPlatform} onAddToCart={handleAddToCart} />
       <CartSummary data={{ ...cartData, lines: activeCartLines.length ? activeCartLines : cartData.lines }} />
       <JobsPanel
         jobs={jobRows}

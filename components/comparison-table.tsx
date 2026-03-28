@@ -20,12 +20,14 @@ interface ComparisonTableProps {
 }
 
 export function ComparisonTable({ data, onAddToCart }: ComparisonTableProps) {
+  const rows = data.groupedRows.length ? data.groupedRows : data.rows;
+
   return (
     <section className="rounded-lg border border-line bg-surface shadow-panel">
       <div className="border-b border-line px-5 py-4">
-        <h2 className="text-lg font-semibold text-text">Product results</h2>
+        <h2 className="text-lg font-semibold text-text">Exact-match comparison</h2>
         <p className="mt-1 text-sm text-muted">
-          Showing matches for <span className="font-medium text-text">{data.searchTerm}</span> in {data.postalCode}, {data.city}.
+          Showing exact size or variant matches for <span className="font-medium text-text">{data.searchTerm}</span> in {data.postalCode}, {data.city}.
         </p>
       </div>
       <div className="overflow-x-auto">
@@ -39,32 +41,53 @@ export function ComparisonTable({ data, onAddToCart }: ComparisonTableProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {data.rows.map((row) => (
+            {rows.map((row) => (
               <tr key={row.match.canonicalId} className="align-top">
                 <td className="px-5 py-4">
-                  <div className="font-medium text-text">{row.match.title}</div>
-                  <div className="mt-1 text-muted">
-                    {row.match.brand ?? "Unknown brand"} | {row.match.sizeLabel ?? "Size pending"}
+                  <div className="flex items-start gap-3">
+                    {row.match.image ? (
+                      <img src={row.match.image} alt={row.match.title} className="h-16 w-16 rounded-md border border-line object-cover" />
+                    ) : null}
+                    <div>
+                      <div className="font-medium text-text">{row.match.title}</div>
+                      <div className="mt-1 text-muted">
+                        {row.match.brand ?? "Unknown brand"} | {row.match.sizeLabel ?? "Size pending"}
+                      </div>
+                      <div className="mt-2 text-xs text-muted">Match confidence: {row.match.confidence}</div>
+                    </div>
                   </div>
-                  <div className="mt-2 text-xs text-muted">Match confidence: {row.match.confidence}</div>
                 </td>
-                <td className="px-5 py-4 font-medium text-text">
-                  {formatCurrency(row.lowestEffectivePrice)}
-                </td>
+                <td className="px-5 py-4 font-medium text-text">{formatCurrency(row.lowestEffectivePrice)}</td>
                 <td className="px-5 py-4">
                   <div className="space-y-3">
                     {row.offers.map((offer) => (
                       <div key={`${row.match.canonicalId}-${offer.platformId}`} className="border border-line p-3">
-                        <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
-                          <span className="font-medium text-text">{offer.platformName}</span>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex gap-3">
+                            {offer.imageUrl ? (
+                              <img src={offer.imageUrl} alt={offer.title ?? offer.platformName} className="h-14 w-14 rounded-md border border-line object-cover" />
+                            ) : null}
+                            <div>
+                              <div className="font-medium text-text">{offer.platformName}</div>
+                              <div className="mt-1 text-xs text-muted">{offer.title ?? row.match.title}</div>
+                            </div>
+                          </div>
                           <span className="text-xs text-muted">{offer.status}</span>
                         </div>
-                        <div className="mt-2 grid gap-1 text-sm text-muted md:grid-cols-3">
-                          <span>Price: {formatCurrency(offer.salePrice ?? offer.listedPrice)}</span>
+                        <div className="mt-3 grid gap-1 text-sm text-muted md:grid-cols-3">
+                          <span>Listed: {formatCurrency(offer.listedPrice)}</span>
+                          <span>Now: {formatCurrency(offer.salePrice ?? offer.listedPrice)}</span>
+                          <span>Discount: {offer.discountPercent ?? 0}%</span>
                           <span>Delivery: {formatCurrency(offer.deliveryFee)}</span>
                           <span>ETA: {offer.etaMinutes ?? "?"} min</span>
+                          <span>{offer.inStock ? "In stock" : "Out of stock"}</span>
                         </div>
-                        <div className="mt-1 text-xs text-muted">{offer.freshnessLabel}</div>
+                        <div className="mt-2 flex gap-3 text-xs">
+                          <a href={offer.productUrl} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
+                            View product
+                          </a>
+                          <span className="text-muted">{offer.freshnessLabel}</span>
+                        </div>
                       </div>
                     ))}
                   </div>

@@ -2,6 +2,8 @@ export type PlatformStatus = "healthy" | "stale" | "blocked" | "experimental";
 
 export type MatchConfidence = "high" | "medium" | "low";
 
+export type SearchResultDepth = 3 | 5 | 10;
+
 export type PlatformId =
   | "zepto"
   | "blinkit"
@@ -39,8 +41,12 @@ export interface PlatformOffer {
   platformId: PlatformId;
   platformName: string;
   productUrl: string;
+  title?: string;
+  imageUrl?: string;
   listedPrice: number;
   salePrice?: number;
+  discountAmount?: number;
+  discountPercent?: number;
   couponSavings?: number;
   deliveryFee?: number;
   etaMinutes?: number;
@@ -57,11 +63,40 @@ export interface ComparisonRow {
   lowestEffectivePrice?: number;
 }
 
+export interface RawPlatformResult {
+  platformId: PlatformId;
+  platformName: string;
+  productId: string;
+  title: string;
+  brand?: string;
+  sizeLabel?: string;
+  imageUrl?: string;
+  productUrl: string;
+  listedPrice: number;
+  salePrice?: number;
+  discountAmount?: number;
+  discountPercent?: number;
+  deliveryFee?: number;
+  etaMinutes?: number;
+  inStock: boolean;
+  status: PlatformStatus;
+  isExactMatch: boolean;
+}
+
+export interface PlatformRawResultsGroup {
+  platformId: PlatformId;
+  platformName: string;
+  results: RawPlatformResult[];
+}
+
 export interface SearchComparisonResponse {
   city: string;
   postalCode: string;
   searchTerm: string;
+  resultDepth: SearchResultDepth;
   rows: ComparisonRow[];
+  groupedRows: ComparisonRow[];
+  rawResultsByPlatform: PlatformRawResultsGroup[];
   supportedPlatforms: PlatformDefinition[];
   warnings: string[];
 }

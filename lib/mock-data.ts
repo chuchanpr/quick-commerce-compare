@@ -5,7 +5,10 @@ import {
   ComparisonRow,
   PlatformId,
   PlatformOffer,
-  SearchComparisonResponse
+  PlatformRawResultsGroup,
+  RawPlatformResult,
+  SearchComparisonResponse,
+  SearchResultDepth
 } from "@/lib/types";
 import { supportedPlatforms } from "@/lib/platforms";
 
@@ -23,6 +26,19 @@ const platformMeta: Array<{
   { id: "instamart", name: "Instamart", multiplier: 1.01, fee: 16, discountRate: 0.03, etaMinutes: 15, status: "healthy" },
   { id: "amazon", name: "Amazon India", multiplier: 1.08, fee: 0, discountRate: 0.02, etaMinutes: 180, status: "stale" },
   { id: "bbnow", name: "BB Now", multiplier: 1.04, fee: 20, discountRate: 0.03, etaMinutes: 22, status: "experimental" }
+];
+
+const exactVariants = [
+  { label: "500 g", suffix: "Classic" },
+  { label: "1 kg", suffix: "Family Pack" }
+];
+
+const extraVariants = [
+  { label: "750 g", suffix: "Value Pack" },
+  { label: "2 kg", suffix: "Combo Pack" },
+  { label: "12 pcs", suffix: "Essentials Pack" },
+  { label: "1 L", suffix: "Fresh Pack" },
+  { label: "6 pcs", suffix: "Mini Pack" }
 ];
 
 function nowIso() {
@@ -50,73 +66,175 @@ function inferBrand(value: string) {
   return first ? titleCase(first) : "Store brand";
 }
 
-function inferSize(index: number) {
-  const sizes = ["500 g", "1 L", "1 kg", "2 kg", "12 pcs"];
-  return sizes[index % sizes.length];
+function buildImageUrl(title: string) {
+  return `https://placehold.co/96x96/f5f5f4/1c1917?text=${encodeURIComponent(title.slice(0, 18))}`;
 }
 
-function buildOffer(query: string, platformIndex: number, rowIndex: number): PlatformOffer {
+function computePrice(seed: string, platformIndex: number) {
   const meta = platformMeta[platformIndex];
-  const seed = hash(`${query}-${meta.id}-${rowIndex}`);
-  const listedPrice = 28 + (seed % 160);
-  const salePrice = Math.max(18, listedPrice - (8 + (seed % 12)));
-  const couponSavings = meta.id === "amazon" ? 0 : 2 + (seed % 6);
+  const value = hash(`${seed}-${meta.id}`);
+  const listedPrice = 48 + (value % 140);
+  const discountAmount = 6 + (value % 20);
+  const salePrice = Math.max(18, listedPrice - discountAmount);
+  const discountPercent = Math.round((discountAmount / listedPrice) * 100);
 
   return {
-    platformId: meta.id,
-    platformName: meta.name,
-    productUrl: `https://example.com/${meta.id}/${slugify(query)}`,
     listedPrice,
     salePrice,
-    couponSavings,
+    discountAmount,
+    discountPercent,
     deliveryFee: meta.fee,
-    etaMinutes: meta.etaMinutes + rowIndex,
-    inStock: true,
-    status: meta.status,
+    etaMinutes: meta.etaMinutes + (value % 4)
+  };
+}
+
+function toOffer(result: RawPlatformResult): PlatformOffer {
+  return {
+    platformId: result.platformId,
+    platformName: result.platformName,
+    productUrl: result.productUrl,
+    title: result.title,
+    imageUrl: result.imageUrl,
+    listedPrice: result.listedPrice,
+    salePrice: result.salePrice,
+    discountAmount: result.discountAmount,
+    discountPercent: result.discountPercent,
+    deliveryFee: result.deliveryFee,
+    etaMinutes: result.etaMinutes,
+    inStock: result.inStock,
+    status: result.status,
     scrapedAt: nowIso(),
-    freshnessLabel: meta.status === "healthy" ? "Fresh snapshot" : meta.status === "stale" ? "Last successful retry" : "Experimental adapter",
+    freshnessLabel: result.status === "healthy" ? "Fresh snapshot" : result.status === "stale" ? "Last successful retry" : "Experimental adapter",
     breakdown: [
-      { label: "Sale price", amount: salePrice },
-      { label: "Delivery", amount: meta.fee },
-      { label: "Coupon", amount: -couponSavings }
+      { label: "Sale price", amount: result.salePrice ?? result.listedPrice },
+      { label: "Delivery", amount: result.deliveryFee ?? 0 },
+      { label: "Discount", amount: -(result.discountAmount ?? 0) }
     ]
   };
 }
 
-function buildRow(query: string, variant: string, rowIndex: number): ComparisonRow {
+function buildExactResult(query: string, platformIndex: number, variantIndex: number): RawPlatformResult {
+  const meta = platformMeta[platformIndex];
   const titled = titleCase(query);
-  const offers = platformMeta.slice(0, rowIndex === 0 ? 4 : 3).map((_, platformIndex) => buildOffer(`${query}-${variant}`, platformIndex, rowIndex));
-  const lowestEffectivePrice = Math.min(
-    ...offers.map((offer) => (offer.salePrice ?? offer.listedPrice) + (offer.deliveryFee ?? 0) - (offer.couponSavings ?? 0))
-  );
+  const variant = exactVariants[variantIndex];
+  const title = `${titled} ${variant.suffix}`;
+  const pricing = computePrice(`${query}-${variant.label}-${variantIndex}`, platformIndex);
 
   return {
-    match: {
-      canonicalId: `${slugify(query)}-${rowIndex}`,
-      query,
-      title: rowIndex === 0 ? titled : `${titled} ${variant}`,
-      brand: inferBrand(query),
-      sizeLabel: inferSize(rowIndex),
-      confidence: rowIndex === 0 ? "high" : "medium"
-    },
-    offers,
-    lowestEffectivePrice
+    platformId: meta.id,
+    platformName: meta.name,
+    productId: `${meta.id}-${slugify(query)}-${slugify(variant.label)}`,
+    title,
+    brand: inferBrand(query),
+    sizeLabel: variant.label,
+    imageUrl: buildImageUrl(title),
+    productUrl: `https://example.com/${meta.id}/${slugify(`${query}-${variant.label}`)}`,
+    listedPrice: pricing.listedPrice,
+    salePrice: pricing.salePrice,
+    discountAmount: pricing.discountAmount,
+    discountPercent: pricing.discountPercent,
+    deliveryFee: pricing.deliveryFee,
+    etaMinutes: pricing.etaMinutes,
+    inStock: true,
+    status: meta.status,
+    isExactMatch: true
   };
 }
 
-export function getSearchComparison(searchTerm: string): SearchComparisonResponse {
+function buildExtraResult(query: string, platformIndex: number, resultIndex: number): RawPlatformResult {
+  const meta = platformMeta[platformIndex];
+  const titled = titleCase(query);
+  const variant = extraVariants[resultIndex % extraVariants.length];
+  const title = `${titled} ${variant.suffix}`;
+  const pricing = computePrice(`${query}-${variant.label}-extra-${resultIndex}`, platformIndex);
+
+  return {
+    platformId: meta.id,
+    platformName: meta.name,
+    productId: `${meta.id}-${slugify(query)}-extra-${resultIndex}`,
+    title,
+    brand: inferBrand(query),
+    sizeLabel: variant.label,
+    imageUrl: buildImageUrl(title),
+    productUrl: `https://example.com/${meta.id}/${slugify(`${query}-extra-${resultIndex}`)}`,
+    listedPrice: pricing.listedPrice,
+    salePrice: pricing.salePrice,
+    discountAmount: pricing.discountAmount,
+    discountPercent: pricing.discountPercent,
+    deliveryFee: pricing.deliveryFee,
+    etaMinutes: pricing.etaMinutes,
+    inStock: resultIndex % 4 !== 3,
+    status: meta.status,
+    isExactMatch: false
+  };
+}
+
+function buildRawResultsByPlatform(searchTerm: string, resultDepth: SearchResultDepth): PlatformRawResultsGroup[] {
+  return platformMeta.map((platform, platformIndex) => {
+    const results: RawPlatformResult[] = [];
+
+    for (let exactIndex = 0; exactIndex < exactVariants.length && results.length < resultDepth; exactIndex += 1) {
+      results.push(buildExactResult(searchTerm, platformIndex, exactIndex));
+    }
+
+    let extraIndex = 0;
+    while (results.length < resultDepth) {
+      results.push(buildExtraResult(searchTerm, platformIndex, extraIndex));
+      extraIndex += 1;
+    }
+
+    return {
+      platformId: platform.id,
+      platformName: platform.name,
+      results
+    };
+  });
+}
+
+function buildGroupedRows(searchTerm: string, rawResultsByPlatform: PlatformRawResultsGroup[]): ComparisonRow[] {
+  return exactVariants.map((variant, variantIndex) => {
+    const exactResults = rawResultsByPlatform
+      .map((group) => group.results.find((result) => result.isExactMatch && result.sizeLabel === variant.label))
+      .filter((result): result is RawPlatformResult => Boolean(result));
+
+    const offers = exactResults.map(toOffer);
+    const lowestEffectivePrice = Math.min(
+      ...offers.map((offer) => (offer.salePrice ?? offer.listedPrice) + (offer.deliveryFee ?? 0))
+    );
+
+    return {
+      match: {
+        canonicalId: `${slugify(searchTerm)}-${slugify(variant.label)}`,
+        query: searchTerm,
+        title: titleCase(searchTerm),
+        brand: inferBrand(searchTerm),
+        sizeLabel: variant.label,
+        confidence: "high",
+        image: exactResults[0]?.imageUrl
+      },
+      offers,
+      lowestEffectivePrice
+    };
+  });
+}
+
+export function getSearchComparison(searchTerm: string, resultDepth: SearchResultDepth = 5): SearchComparisonResponse {
   const cleanSearch = searchTerm.trim() || "milk";
-  const rows = [buildRow(cleanSearch, "standard pack", 0), buildRow(cleanSearch, "value pack", 1)];
+  const rawResultsByPlatform = buildRawResultsByPlatform(cleanSearch, resultDepth);
+  const groupedRows = buildGroupedRows(cleanSearch, rawResultsByPlatform);
 
   return {
     city: "Bengaluru",
     postalCode: "560001",
     searchTerm: cleanSearch,
-    rows,
+    resultDepth,
+    rows: groupedRows,
+    groupedRows,
+    rawResultsByPlatform,
     supportedPlatforms,
     warnings: [
-      "Experimental adapters may return partial or stale results.",
-      "Platforms that require login should use your own stored browser session."
+      "Grouped comparison shows only exact size or variant matches.",
+      "Raw platform sections include additional results that were not merged into the grouped view."
     ]
   };
 }
