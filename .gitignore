@@ -3,6 +3,7 @@ node_modules/
 coverage/
 playwright-report/
 test-results/
+data/*.json
 
 tmp-*.cjs
 tmp-*.log
