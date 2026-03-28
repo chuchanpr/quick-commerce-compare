@@ -5,20 +5,20 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#f5f5f4",
+        background: "#f8f5ff",
         surface: "#ffffff",
-        line: "#d6d3d1",
-        text: "#1c1917",
-        muted: "#57534e",
-        primary: "#44403c",
-        accent: "#166534",
+        line: "#e7ddff",
+        text: "#221b2f",
+        muted: "#6b647a",
+        primary: "#6d28d9",
+        accent: "#ff5f1f",
         danger: "#b91c1c"
       },
       fontFamily: {
         sans: ["ui-sans-serif", "system-ui", "sans-serif"]
       },
       boxShadow: {
-        panel: "0 2px 8px rgba(28, 25, 23, 0.08)"
+        panel: "0 10px 30px rgba(109, 40, 217, 0.08)"
       }
     }
   },

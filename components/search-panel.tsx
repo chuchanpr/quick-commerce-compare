@@ -31,49 +31,53 @@ export function SearchPanel({
   }
 
   return (
-    <form onSubmit={onSubmit} className="rounded-lg border border-line bg-surface p-5 shadow-panel">
-      <div className="border-b border-line pb-4">
-        <h2 className="text-lg font-semibold text-text">Product search</h2>
-        <p className="mt-1 text-sm text-muted">Compare exact matches and browse raw platform results.</p>
+    <form onSubmit={onSubmit} className="rounded-[28px] bg-surface p-5 shadow-panel md:p-6">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <div className="text-sm font-medium text-primary">Search and compare</div>
+          <h2 className="mt-1 text-2xl font-semibold text-text">Find the best match first.</h2>
+        </div>
+        <div className="rounded-full bg-violet-50 px-3 py-1 text-xs font-medium text-primary">Bengaluru</div>
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-[1fr_160px_140px_auto] md:items-end">
-        <label className="block">
-          <span className="mb-2 block text-sm font-medium text-text">Product</span>
+      <div className="mt-5 space-y-4">
+        <input
+          className="w-full rounded-2xl border border-line bg-background px-4 py-4 text-base text-text outline-none transition focus:border-primary focus:ring-4 focus:ring-violet-100"
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+          placeholder="Search milk, rice, atta, detergent"
+        />
+
+        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
           <input
-            className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-stone-200"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Search milk, rice, atta, detergent"
-          />
-        </label>
-        <label className="block">
-          <span className="mb-2 block text-sm font-medium text-text">PIN code</span>
-          <input
-            className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-stone-200"
+            className="w-full rounded-2xl border border-line bg-background px-4 py-3 text-sm text-text outline-none transition focus:border-primary focus:ring-4 focus:ring-violet-100"
             value={postalCode}
             onChange={(event) => onPostalCodeChange(event.target.value)}
+            placeholder="PIN code"
           />
-        </label>
-        <label className="block">
-          <span className="mb-2 block text-sm font-medium text-text">Results</span>
           <select
-            className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-stone-200"
+            className="w-full rounded-2xl border border-line bg-background px-4 py-3 text-sm text-text outline-none transition focus:border-primary focus:ring-4 focus:ring-violet-100"
             value={resultDepth}
             onChange={(event) => onResultDepthChange(Number(event.target.value) as SearchResultDepth)}
           >
-            <option value={3}>Top 3</option>
-            <option value={5}>Top 5</option>
-            <option value={10}>Top 10</option>
+            <option value={3}>Top 3 per platform</option>
+            <option value={5}>Top 5 per platform</option>
+            <option value={10}>Top 10 per platform</option>
           </select>
-        </label>
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-white transition hover:bg-stone-600 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isLoading ? "Searching..." : "Compare product"}
-        </button>
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="inline-flex h-12 items-center justify-center rounded-2xl bg-primary px-5 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isLoading ? "Searching..." : "Compare product"}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2 text-xs text-muted">
+          <span className="rounded-full bg-violet-50 px-3 py-1">Exact matches first</span>
+          <span className="rounded-full bg-orange-50 px-3 py-1">Raw platform results below</span>
+          <span className="rounded-full bg-stone-100 px-3 py-1">Top {resultDepth} per platform</span>
+        </div>
       </div>
 
       {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
