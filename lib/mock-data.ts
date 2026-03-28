@@ -1,6 +1,7 @@
 import {
   CartComparisonResponse,
   CartComparisonTotals,
+  CartFeeItem,
   CartLineInput,
   ComparisonRow,
   PlatformId,
@@ -192,7 +193,7 @@ function buildRawResultsByPlatform(searchTerm: string, resultDepth: SearchResult
 }
 
 function buildGroupedRows(searchTerm: string, rawResultsByPlatform: PlatformRawResultsGroup[]): ComparisonRow[] {
-  return exactVariants.map((variant, variantIndex) => {
+  return exactVariants.map((variant) => {
     const exactResults = rawResultsByPlatform
       .map((group) => group.results.find((result) => result.isExactMatch && result.sizeLabel === variant.label))
       .filter((result): result is RawPlatformResult => Boolean(result));
@@ -239,6 +240,18 @@ export function getSearchComparison(searchTerm: string, resultDepth: SearchResul
   };
 }
 
+function buildFeeBreakdown(platformIndex: number, subtotal: number, discounts: number): CartFeeItem[] {
+  const meta = platformMeta[platformIndex];
+  const handlingFee = subtotal > 500 ? 0 : 6 + platformIndex;
+  const feeBreakdown: CartFeeItem[] = [
+    { id: `${meta.id}-delivery`, label: "Delivery fee", amount: meta.fee, type: "fee" },
+    { id: `${meta.id}-handling`, label: "Handling fee", amount: handlingFee, type: "fee" },
+    { id: `${meta.id}-discount`, label: "Promotional savings", amount: discounts, type: "discount" }
+  ];
+
+  return feeBreakdown;
+}
+
 function buildCartTotal(lines: CartLineInput[], platformIndex: number): CartComparisonTotals {
   const meta = platformMeta[platformIndex];
   const subtotal = lines.reduce((sum, line, lineIndex) => {
@@ -250,7 +263,8 @@ function buildCartTotal(lines: CartLineInput[], platformIndex: number): CartComp
     meta.status === "experimental"
       ? lines.filter((line, index) => index % 3 === 2).map((line) => titleCase(line.query))
       : [];
-  const fees = subtotal > 600 ? 0 : meta.fee;
+  const feeBreakdown = buildFeeBreakdown(platformIndex, subtotal, discounts);
+  const fees = feeBreakdown.filter((item) => item.type === "fee").reduce((sum, item) => sum + item.amount, 0);
 
   return {
     platformId: meta.id,
@@ -260,7 +274,8 @@ function buildCartTotal(lines: CartLineInput[], platformIndex: number): CartComp
     discounts,
     total: subtotal + fees - discounts,
     unavailableItems,
-    status: meta.status
+    status: meta.status,
+    feeBreakdown
   };
 }
 

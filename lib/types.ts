@@ -27,6 +27,13 @@ export interface PriceComponent {
   amount: number;
 }
 
+export interface CartFeeItem {
+  id: string;
+  label: string;
+  amount: number;
+  type: "fee" | "discount";
+}
+
 export interface ProductMatch {
   canonicalId: string;
   query: string;
@@ -115,6 +122,7 @@ export interface CartComparisonTotals {
   total: number;
   unavailableItems: string[];
   status: PlatformStatus;
+  feeBreakdown: CartFeeItem[];
 }
 
 export interface CartComparisonResponse {
